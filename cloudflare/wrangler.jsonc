@@ -1,0 +1,26 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  // Deploys to the Social0 Cloudflare account (wrangler profile "social0" is bound to this repo).
+  "name": "namehunt-api",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "vars": {
+    // These block datacenter IPs (Akamai, CAPTCHA, Cloudflare); same list the droplet used.
+    "DISABLED_PROVIDERS": "godaddy,networksolutions,hostinger"
+  },
+  "containers": [
+    {
+      "class_name": "NameHuntBackend",
+      "image": "./Dockerfile",
+      // Chrome + Playwright needs real memory; standard-1 = 1/2 vCPU, 4 GiB.
+      "instance_type": "standard-1",
+      "max_instances": 1
+    }
+  ],
+  "durable_objects": {
+    "bindings": [{ "name": "NAMEHUNT", "class_name": "NameHuntBackend" }]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["NameHuntBackend"] }],
+  "observability": { "enabled": true }
+}

@@ -1,0 +1,29 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  // Deploys to the Social0 Cloudflare account (wrangler profile "social0" is bound to this repo).
+  "name": "namehunt-api",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "vars": {
+    // Droplet list (godaddy, networksolutions, hostinger) plus the ones that refuse or hang on
+    // Cloudflare's egress IP: namecom (IP whitelist), ionos, dynadot, spaceship (checked 2026-12-18).
+    "DISABLED_PROVIDERS": "godaddy,networksolutions,hostinger,namecom,ionos,dynadot,spaceship"
+  },
+  "containers": [
+    {
+      "class_name": "NameHuntBackend",
+      "image": "./Dockerfile",
+      // Chrome + Playwright needs real memory; standard-1 = 1/2 vCPU, 4 GiB.
+      "instance_type": "standard-1",
+      "max_instances": 1,
+      // Same region as the old droplet (blr1). Did not change the egress IP; kept for latency to India.
+      "constraints": { "regions": ["APAC"] }
+    }
+  ],
+  "durable_objects": {
+    "bindings": [{ "name": "NAMEHUNT", "class_name": "NameHuntBackend" }]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["NameHuntBackend"] }],
+  "observability": { "enabled": true }
+}

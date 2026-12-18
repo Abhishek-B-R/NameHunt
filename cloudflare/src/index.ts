@@ -31,5 +31,12 @@ export class NameHuntBackend extends Container<Env> {
 
 export default {
   // One instance is enough for this traffic; it wakes on the first request.
-  fetch: (req: Request, env: Env) => getContainer(env.NAMEHUNT).fetch(req),
+  fetch(req: Request, env: Env) {
+    // Same gate the droplet's nginx had: only the Vercel frontend (which sends this header) may search.
+    const secret = (env as unknown as { INTERNAL_EDGE_SECRET?: string }).INTERNAL_EDGE_SECRET;
+    if (new URL(req.url).pathname !== "/health" && (!secret || req.headers.get("X-Internal-Secret") !== secret)) {
+      return new Response("Forbidden", { status: 403 });
+    }
+    return getContainer(env.NAMEHUNT).fetch(req);
+  },
 };
